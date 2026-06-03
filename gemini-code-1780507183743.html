@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IL Dental CRM">
+<meta name="theme-color" content="#0f3d36">
+<title>IL Dental CRM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<style>
+:root{
+  --paper:#f4f1ea;--surface:#ffffff;--surface-2:#faf8f3;--ink:#16211d;--ink-soft:#4b5a53;--ink-faint:#8a978f;
+  --line:#e2ddd1;--line-strong:#cfc8b8;--teal:#0f7a6b;--teal-deep:#0f3d36;--teal-wash:#e2efec;
+  --amber:#bf6b16;--amber-wash:#fbeede;--green:#2f7d3f;--green-wash:#e6f1e4;--danger:#b3402f;--danger-wash:#f7e6e2;
+  --shadow:0 1px 2px rgba(22,33,29,.06),0 8px 24px rgba(22,33,29,.08);--shadow-lg:0 12px 48px rgba(22,33,29,.22);
+  --sans:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --display:'Bricolage Grotesque',Georgia,serif;--mono:'IBM Plex Mono',ui-monospace,monospace;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased;overscroll-behavior-y:none;line-height:1.45;}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+input,textarea,select{font-family:inherit;font-size:16px;}
+::-webkit-scrollbar{width:0;height:0;}
+#app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:0 auto;background:var(--paper);position:relative;overflow:hidden;}
+header{padding:calc(var(--safe-top) + 14px) 16px 12px;background:var(--teal-deep);color:#f4f1ea;position:relative;z-index:5;}
+.head-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.brand{display:flex;align-items:baseline;gap:9px;min-width:0;}
+.brand h1{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.02em;margin:0;line-height:1;white-space:nowrap;}
+.brand .tag{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#7fb7ab;white-space:nowrap;}
+.head-btns{display:flex;gap:8px;flex:0 0 auto;}
+.icon-btn{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:20px;transition:background .15s;}
+.icon-btn:active{background:rgba(255,255,255,.22);}
+.icon-btn.sync.dirty{background:var(--amber);}
+.icon-btn.sync.spin{animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.stats{display:flex;gap:18px;margin-top:12px;}
+.stat{display:flex;flex-direction:column;line-height:1.05;}
+.stat b{font-family:var(--mono);font-size:21px;font-weight:600;letter-spacing:-.01em;}
+.stat span{font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#7fb7ab;margin-top:3px;}
+.stat.amber b{color:#f6c177;}.stat.green b{color:#9cd9a6;}
+.controls{padding:11px 12px 8px;background:var(--paper);z-index:4;border-bottom:1px solid var(--line);flex:0 0 auto;}
+.search-wrap{position:relative;}
+.search-wrap .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--ink-faint);pointer-events:none;}
+#search{width:100%;padding:13px 40px 13px 38px;border-radius:13px;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s;}
+#search:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-wash);}
+#clearSearch{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;display:none;align-items:center;justify-content:center;color:var(--ink-faint);font-size:16px;background:var(--line);}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{flex:0 0 auto;padding:7px 13px;border-radius:999px;border:1.5px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:600;color:var(--ink-soft);white-space:nowrap;transition:all .15s;}
+.chip.on{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff;}
+.chip.near{border-color:var(--teal);color:var(--teal);}
+.chip.near.on{background:var(--teal);border-color:var(--teal);color:#fff;}
+.chip .ct{font-family:var(--mono);font-size:11px;opacity:.7;margin-left:4px;}
+.seg{display:flex;gap:0;margin-top:10px;background:var(--line);padding:3px;border-radius:12px;}
+.seg button{flex:1;padding:9px;border-radius:9px;font-weight:700;font-size:13.5px;color:var(--ink-soft);transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px;}
+.seg button.on{background:var(--surface);color:var(--teal-deep);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+.body-area{flex:1;position:relative;overflow:hidden;}
+.list{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 12px calc(var(--safe-bottom) + 90px);}
+#mapWrap{position:absolute;inset:0;display:none;}
+#map{position:absolute;inset:0;background:#dde6e3;}
+.map-locate{position:absolute;right:14px;bottom:calc(var(--safe-bottom) + 86px);z-index:500;width:48px;height:48px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;font-size:21px;}
+.map-locate:active{transform:scale(.93);}
+.map-hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:500;background:rgba(22,33,29,.86);color:#fff;font-size:12px;font-weight:600;padding:7px 14px;border-radius:999px;white-space:nowrap;}
+
+/* CITY ACCORDION STYLES */
+details.city-group { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+details.city-group summary { padding: 14px; font-weight: 700; font-size: 16px; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; outline: none; }
+details.city-group summary::-webkit-details-marker { display: none; }
+details.city-group summary::after { content: '+'; color: var(--teal); font-size: 18px; font-weight: 800; }
+details.city-group[open] summary::after { content: '−'; }
+details.city-group .city-items { padding: 0 10px 10px; border-top: 1px solid var(--line); background: var(--surface-2); }
+details.city-group .city-items .card { box-shadow: none; border-color: var(--line-strong); margin-top: 8px; margin-bottom: 0; }
+
+.card{background:var(--surface); border:1px solid var(--line);border-radius:15px;padding:13px 14px;box-shadow:var(--shadow);position:relative;transition:transform .08s;}
+.card:active{transform:scale(.992);}
+.card.visited{border-left:4px solid var(--green);}
+.card.isnew{border-left:4px solid var(--amber);}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.card h3{font-size:15.5px;font-weight:700;margin:0 0 3px;letter-spacing:-.01em;line-height:1.2;}
+.card .addr{font-size:13px;color:var(--ink-soft);line-height:1.35;}
+.card .dist{font-family:var(--mono);font-size:11px;color:var(--teal);font-weight:600;margin-top:4px;}
+.card .badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;}
+.badge{font-size:11px;font-weight:600;padding:3px 8px;border-radius:7px;display:inline-flex;align-items:center;gap:4px;}
+.badge.scan{background:var(--teal-wash);color:var(--teal-deep);}
+.badge.dr{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--line);}
+.badge.note{background:var(--amber-wash);color:var(--amber);}
+.vtag{flex:0 0 auto;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--green);background:var(--green-wash);padding:4px 8px;border-radius:8px;}
+.ntag{flex:0 0 auto;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);background:var(--amber-wash);padding:4px 8px;border-radius:8px;}
+.empty{text-align:center;padding:50px 24px;color:var(--ink-faint);}
+.empty .big{font-size:34px;margin-bottom:10px;}.empty p{font-size:14px;margin:4px 0;}
+
+.fab{position:absolute;right:16px;bottom:calc(var(--safe-bottom) + 18px);z-index:6;height:54px;padding:0 20px;border-radius:16px;background:var(--amber);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;gap:9px;box-shadow:0 8px 22px rgba(191,107,22,.4);transition:transform .1s;}
+.fab:active{transform:scale(.95);}
+.fab .ic{font-size:18px;}
+.scrim{position:fixed;inset:0;background:rgba(22,33,29,.45);z-index:20;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(2px);}
+.scrim.show{opacity:1;pointer-events:auto;}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--paper);border-radius:22px 22px 0 0;box-shadow:var(--shadow-lg);transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);max-width:560px;margin:0 auto;max-height:92vh;display:flex;flex-direction:column;padding-bottom:var(--safe-bottom);}
+.sheet.show{transform:translateY(0);}
+.sheet-body input, .sheet-body textarea { -webkit-user-select: auto; user-select: auto; } /* Fix for iOS input blocking */
+.grab{width:38px;height:4px;border-radius:3px;background:var(--line-strong);margin:9px auto 4px;flex:0 0 auto;}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 12px;border-bottom:1px solid var(--line);flex:0 0 auto;}
+.sheet-head h2{font-family:var(--display);font-weight:700;font-size:19px;margin:0;letter-spacing:-.01em;}
+.sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 24px;}
+.x{width:34px;height:34px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--ink-soft);}
+.det-name{font-family:var(--display);font-weight:700;font-size:21px;line-height:1.15;letter-spacing:-.01em;margin:0 0 4px;}
+.det-addr{font-size:13.5px;color:var(--ink-soft);margin-bottom:14px;line-height:1.4;}
+.det-addr a{color:var(--teal);font-weight:600;text-decoration:none;}
+.field{margin-bottom:15px;}
+.field label{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;}
+.field input,.field textarea,.field select{width:100%;padding:12px 13px;border-radius:12px;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s;}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-wash);}
+.field textarea{resize:vertical;min-height:80px;line-height:1.5;}
+.field select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%238a978f' stroke-width='2' fill='none' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.visited-toggle{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1.5px solid var(--line-strong);border-radius:12px;padding:13px 14px;margin-bottom:15px;}
+.visited-toggle .lbl{font-weight:600;font-size:14.5px;}
+.visited-toggle .lbl small{display:block;font-size:11.5px;color:var(--ink-faint);font-weight:500;margin-top:2px;}
+.tog{width:52px;height:31px;border-radius:999px;background:var(--line-strong);position:relative;transition:background .2s;flex:0 0 auto;}
+.tog::after{content:'';position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s;}
+.tog.on{background:var(--green);}.tog.on::after{transform:translateX(21px);}
+.quick{display:flex;gap:8px;margin-bottom:15px;}
+.quick a{flex:1;text-align:center;padding:11px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line-strong);font-weight:600;font-size:13px;color:var(--teal-deep);text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.quick a .ic{font-size:17px;}
+.quick a.dim{opacity:.4;pointer-events:none;}
+.locrow{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px dashed var(--line-strong);border-radius:12px;padding:11px 13px;margin-bottom:15px;font-size:12.5px;color:var(--ink-soft);}
+.locrow b{color:var(--ink);}
+.locrow button{margin-left:auto;flex:0 0 auto;background:var(--teal-deep);color:#fff;font-weight:600;font-size:12.5px;padding:8px 12px;border-radius:10px;}
+.save-bar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--paper) 22%);padding:14px 0 4px;flex:0 0 auto;margin-top:4px; display:flex; gap: 8px; flex-direction: column;}
+.btn-primary{width:100%;padding:15px;border-radius:14px;background:var(--teal-deep);color:#fff;font-weight:700;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s;}
+.btn-primary:active{transform:scale(.98);}
+.btn-ghost{width:100%;padding:13px;border-radius:13px;background:transparent;border:1.5px solid var(--line-strong);color:var(--ink-soft);font-weight:600;font-size:14px; transition:transform .08s;}
+.btn-ghost:active{transform:scale(.98);}
+.saved-flash{position:fixed;left:50%;bottom:calc(var(--safe-bottom) + 30px);transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:999px;font-weight:600;font-size:14px;z-index:40;opacity:0;transition:all .3s;pointer-events:none;box-shadow:var(--shadow-lg);max-width:90%;text-align:center;}
+.saved-flash.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.menu-item{display:flex;align-items:center;gap:13px;padding:15px 4px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600;width:100%;text-align:left;}
+.menu-item:last-child{border-bottom:none;}
+.menu-item .mi{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:0 0 auto;}
+.menu-item .mt small{display:block;font-size:12px;font-weight:500;color:var(--ink-faint);margin-top:1px;}
+.mi.t{background:var(--teal-wash);color:var(--teal-deep);}.mi.a{background:var(--amber-wash);color:var(--amber);}
+.mi.g{background:var(--green-wash);color:var(--green);}.mi.d{background:var(--danger-wash);color:var(--danger);}.mi.b{background:#e9eef7;color:#2d4a7a;}
+.opt{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--line-strong);border-radius:13px;margin-bottom:10px;background:var(--surface);transition:all .15s;}
+.opt.on{border-color:var(--teal);background:var(--teal-wash);}
+.opt .radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--line-strong);flex:0 0 auto;position:relative;}
+.opt.on .radio{border-color:var(--teal);}.opt.on .radio::after{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--teal);}
+.opt .ot{flex:1;}.opt .ot b{font-size:14.5px;font-weight:700;display:block;}.opt .ot small{font-size:12.5px;color:var(--ink-faint);}
+.opt .cnt{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink-soft);}
+.note-box{background:var(--surface-2);border:1px dashed var(--line-strong);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin-top:6px;}
+.note-box b{color:var(--ink);}
+.sync-status{font-size:12.5px;color:var(--ink-faint);margin:2px 0 14px;line-height:1.5;}
+.sync-status b{color:var(--green);}
+.save-ind{font-size:11.5px;font-weight:600;color:var(--green);margin:0 0 12px;display:flex;align-items:center;gap:6px;}
+.save-ind.saving{color:var(--ink-faint);}
+.save-ind::before{content:'●';font-size:9px;}
+.sec-h{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin:20px 0 9px;display:flex;align-items:center;justify-content:space-between;}
+.sec-h button{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--teal);text-transform:none;}
+.vadd{background:var(--surface);border:1.5px solid var(--line-strong);border-radius:13px;padding:11px;margin-bottom:12px;}
+.vadd textarea{width:100%;border:none;outline:none;resize:vertical;min-height:62px;font-size:15px;line-height:1.5;background:transparent;color:var(--ink);padding:2px;}
+.vadd-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;}
+.vadd-chk{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink-soft);}
+.vadd-chk input{width:19px;height:19px;accent-color:var(--green);}
+.vadd-add{background:var(--teal-deep);color:#fff;font-weight:700;font-size:13.5px;padding:9px 16px;border-radius:10px;}
+.vadd-add:disabled{opacity:.4;}
+.draft-tag{font-size:11px;color:var(--amber);font-weight:600;margin-bottom:7px;display:none;}
+.vlog{list-style:none;padding:0;margin:0;}
+.ventry{position:relative;padding:11px 13px 11px 15px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;}
+.ventry::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:12px 0 0 12px;background:var(--line-strong);}
+.ventry.visit::before{background:var(--green);}
+.ventry .vmeta{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.ventry .vdate{font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--ink-soft);}
+.ventry .vbadge{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--green);}
+.ventry .vtext{font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word;}
+.ventry .vdel{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:7px;color:var(--ink-faint);font-size:14px;display:flex;align-items:center;justify-content:center;}
+.ventry .vdel:active{background:var(--danger-wash);color:var(--danger);}
+.vlog-empty{font-size:13px;color:var(--ink-faint);padding:6px 2px 4px;}
+.hist-item{padding:12px 0;border-bottom:1px solid var(--line);}
+.hist-item:last-child{border-bottom:none;}
+.hist-item .hm{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.hist-item .hd{font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);font-weight:600;}
+.hist-item .hr{font-size:12px;font-weight:700;color:var(--teal);}
+.hist-item .ht{font-size:13.5px;line-height:1.45;white-space:pre-wrap;color:var(--ink-soft);background:var(--surface-2);border-radius:9px;padding:9px 11px;}
+.undo-bar{position:fixed;left:50%;bottom:calc(var(--safe-bottom) + 30px);transform:translateX(-50%) translateY(24px);background:var(--ink);color:#fff;padding:10px 12px 10px 18px;border-radius:999px;display:flex;align-items:center;gap:14px;z-index:45;opacity:0;transition:all .28s;pointer-events:none;box-shadow:var(--shadow-lg);max-width:92%;}
+.undo-bar.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto;}
+.undo-bar span{font-size:13.5px;font-weight:600;}
+.undo-bar button{background:var(--amber);color:#fff;font-weight:700;font-size:13px;padding:8px 15px;border-radius:999px;flex:0 0 auto;}
+.hidden{display:none!important;}
+.leaflet-popup-content{font-family:var(--sans);margin:11px 13px;}
+.pop b{font-size:14px;display:block;margin-bottom:2px;color:var(--ink);}
+.pop small{color:var(--ink-soft);font-size:12px;}
+.pop button{margin-top:8px;background:var(--teal-deep);color:#fff;font-weight:600;font-size:12.5px;padding:7px 12px;border-radius:9px;width:100%;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="head-top">
+      <div class="brand"><h1>IL Dental CRM</h1><span class="tag">Chicagoland</span></div>
+      <div class="head-btns">
+        <button class="icon-btn" id="addBtn" aria-label="Add office">＋</button>
+        <button class="icon-btn sync" id="syncBtn" aria-label="Sync">⟳</button>
+        <button class="icon-btn" id="menuBtn" aria-label="Menu">⋯</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="stTotal">0</b><span>Offices</span></div>
+      <div class="stat green"><b id="stVisited">0</b><span>Visited</span></div>
+      <div class="stat amber"><b id="stScanner">0</b><span>Scanner logged</span></div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="search-wrap">
+      <span class="ic">⌕</span>
+      <input id="search" type="search" placeholder="Search name, city, or address…" autocomplete="off" autocorrect="off" autocapitalize="none">
+      <button id="clearSearch" aria-label="Clear">×</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="seg">
+      <button id="segList" class="on">☰ List</button>
+      <button id="segMap">🗺 Map</button>
+    </div>
+  </div>
+
+  <div class="body-area">
+    <div class="list" id="list"></div>
+    <div id="mapWrap">
+      <div id="map"></div>
+      <div class="map-hint" id="mapHint"></div>
+      <button class="map-locate" id="locateBtn" aria-label="Locate me">📍</button>
+    </div>
+  </div>
+
+  <button class="fab" id="exportFab"><span class="ic">⤴</span> Export</button>
+</div>
+
+<div class="saved-flash" id="flash">Saved ✓</div>
+<div class="undo-bar" id="undoBar"><span id="undoTxt"></span><button id="undoBtn">Undo</button></div>
+<div class="scrim" id="scrim"></div>
+
+<div class="sheet" id="detailSheet">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="detailTitle">Office</h2><button class="x" data-close>×</button></div>
+  <div class="sheet-body" id="detailBody"></div>
+</div>
+
+<div class="sheet" id="histSheet">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2>History &amp; recovery</h2><button class="x" data-close>×</button></div>
+  <div class="sheet-body" id="histBody"></div>
+</div>
+
+<div class="sheet" id="menuSheet">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2>Menu</h2><button class="x" data-close>×</button></div>
+  <div class="sheet-body">
+    <button class="menu-item" id="mSync"><span class="mi b">⟳</span><span class="mt">Google Sheet sync<small id="syncMenuSub">Set up shared team sync</small></span></button>
+    <button class="menu-item" id="mExport"><span class="mi a">⤴</span><span class="mt">Export to CSV / Email<small>Send offices to the marketing team</small></span></button>
+    <button class="menu-item" id="mBackup"><span class="mi t">⬇︎</span><span class="mt">Back up all my data<small>Save a local restore file</small></span></button>
+    <button class="menu-item" id="mRestore"><span class="mi g">⬆︎</span><span class="mt">Restore from backup<small>Load a saved backup file</small></span></button>
+    <button class="menu-item" id="mWipe"><span class="mi d">⌫</span><span class="mt">Clear my entries<small>Keeps office list, erases your notes</small></span></button>
+    <div class="note-box" style="margin-top:14px;"><b>Tip:</b> With Google Sheet sync set up, every rep's notes flow into one shared master list your marketing team can open directly. Without it, data stays on this phone only — so back up regularly.</div>
+  </div>
+  <input type="file" id="restoreInput" accept=".json,application/json" class="hidden">
+</div>
+
+<div class="sheet" id="syncSheet">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2>Google Sheet sync</h2><button class="x" data-close>×</button></div>
+  <div class="sheet-body">
+    <p class="sync-status" id="syncDetail">Not connected. Paste your Web App URL below to sync all reps into one shared Google Sheet.</p>
+    <div class="field"><label>Web App URL</label><input id="sheetUrl" type="url" autocapitalize="none" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <button class="btn-primary" id="saveSync"><span>⟳</span> Save & sync now</button>
+    <button class="btn-ghost" id="pullOnly">Pull latest from sheet</button>
+    <button class="btn-ghost" id="disconnectSync">Disconnect</button>
+    <div class="note-box" style="margin-top:14px;">Saving an office syncs it automatically. Tap the <b>⟳</b> button up top any time to push your changes and pull everyone else's. The setup steps came with this app.</div>
+  </div>
+</div>
+
+<div class="sheet" id="exportSheet">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2>Export CSV</h2><button class="x" data-close>×</button></div>
+  <div class="sheet-body">
+    <p style="font-size:13.5px;color:var(--ink-soft);margin:0 0 14px;">Choose which offices to include, then send the file to marketing.</p>
+    <div class="opt on" data-scope="visited"><div class="radio"></div><div class="ot"><b>Visited only</b><small>Offices marked as visited</small></div><div class="cnt" id="cntVisited">0</div></div>
+    <div class="opt" data-scope="logged"><div class="radio"></div><div class="ot"><b>Anything I've touched</b><small>Visited, notes, contacts or scanner</small></div><div class="cnt" id="cntLogged">0</div></div>
+    <div class="opt" data-scope="all"><div class="radio"></div><div class="ot"><b>Everything</b><small>All offices in the database</small></div><div class="cnt" id="cntAll">0</div></div>
+    <div class="save-bar">
+      <button class="btn-primary" id="doExport"><span>⤴</span> Share / Email file</button>
+      <div class="note-box" style="margin-top:10px;">On the share sheet, pick <b>Mail</b> to email the CSV to marketing, or <b>Save to Files</b> to keep it.</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+/* ========================================================================================= */
+/* PASTE YOUR EXISTING SEED ARRAY HERE! REPLACE THE LINE BELOW WITH YOUR `const SEED = [...]`*/
+/* ========================================================================================= */
+
+const SEED = [
+  // PASTE YOUR 341 OFFICES HERE
+];
+
+const SCANNERS=['','iTero','Trios','Dscore','Medit','Allied Star','Other','None'];
+
+/* ============ STORAGE ============ */
+const KEY='ilDentalCRM_v2', KEY_OLD='ilDentalCRM_v1', DKEY='ilDentalCRM_dirty_v2', CFG='ilDentalCRM_cfg_v2';
+let overlay={}, dirty={}, cfg={url:'',lastSync:0};
+try{ overlay=JSON.parse(localStorage.getItem(KEY)||'null')||JSON.parse(localStorage.getItem(KEY_OLD)||'{}'); }catch(e){ overlay={}; }
+try{ dirty=JSON.parse(localStorage.getItem(DKEY)||'{}'); }catch(e){ dirty={}; }
+try{ cfg=Object.assign(cfg,JSON.parse(localStorage.getItem(CFG)||'{}')); }catch(e){}
+function persist(){ try{ localStorage.setItem(KEY,JSON.stringify(overlay)); localStorage.setItem(DKEY,JSON.stringify(dirty)); }catch(e){ alert('Could not save locally — storage may be full or private mode is on. Use Back up all my data.'); } }
+function saveCfg(){ try{ localStorage.setItem(CFG,JSON.stringify(cfg)); }catch(e){} }
+
+function getOv(id){ return overlay[id]||{}; }
+function markDirty(id){ dirty[id]=1; }
+const SCALARS=['dr','phone','email','scanner','days','hours','notes','visitDate'];
+
+/* low-level: persist without marking dirty (used for in-progress drafts) */
+function persistQuiet(){ try{ localStorage.setItem(KEY,JSON.stringify(overlay)); }catch(e){} }
+
+/* main writer: mutate a record, prune, persist, mark dirty */
+function writeRec(id, mutate){
+  let r = overlay[id] || {};
+  mutate(r);
+  SCALARS.forEach(k=>{ if(r[k]===''||r[k]==null) delete r[k]; });
+  if(r.visited!==true) delete r.visited;
+  ['log','trash','noteHist'].forEach(k=>{ if(Array.isArray(r[k])&&r[k].length===0) delete r[k]; });
+  if(r._draft===''||r._draft==null) delete r._draft;
+  const hasContent = r._new || r.visited || (r.log&&r.log.length) || SCALARS.some(k=>r[k]!=null) || r.lat!=null || r._deleted;
+  if(!hasContent && !r._draft){ delete overlay[id]; }
+  else { r.m=Date.now(); overlay[id]=r; markDirty(id); }
+  persist();
+}
+/* draft writer: keeps unsent text safe locally, no sync, no dirty */
+function saveDraft(id, text, base){
+  let r = overlay[id] || (base?Object.assign({_new:true},base):{});
+  if(text) r._draft=text; else delete r._draft;
+  overlay[id]=r; persistQuiet();
+}
+
+function touchedRec(o){ return o.visited||o.notes||o.phone||o.email||o.scanner||o.dr||o.days||o.hours||o._new||(o.log&&o.log.length); }
+function isTouched(o){ return touchedRec(o) && !o._deleted; }
+
+/* unified office accessor */
+function office(id){
+  const o=getOv(id);
+  if(o._deleted) return { _deleted: true };
+
+  const common={dr:o.dr,phone:o.phone,email:o.email,scanner:o.scanner,days:o.days,hours:o.hours,
+    notes:o.notes,visited:o.visited,visitDate:o.visitDate,m:o.m,
+    log:o.log||[],trash:o.trash||[],noteHist:o.noteHist||[],draft:o._draft||''};
+  
+  if(o._new || id.toString().startsWith('n')){
+    return Object.assign({id,name:o.name||'(no name)',addr:o.addr||'',city:o.city||'',zip:o.zip||'',zip4:o.zip4||'',lat:o.lat,lng:o.lng,isNew:true},common);
+  }
+  const r=SEED[id];
+  // Existing office - allow overlay to override name, addr, city, zip
+  return Object.assign({id,name:o.name||r[0]||'(no name on file)',addr:o.addr||r[1]||'',city:o.city||r[2]||'',zip:o.zip||r[3]||'',zip4:o.zip4||r[4]||'',
+    lat:(o.lat!=null?o.lat:r[5]),lng:(o.lng!=null?o.lng:r[6]),isNew:false},common);
+}
+
+function allIds(){
+  const ids=[]; 
+  for(let i=0;i<SEED.length;i++) {
+      if(!getOv(i)._deleted) ids.push(String(i));
+  }
+  Object.keys(overlay).forEach(k=>{ if(overlay[k]&&overlay[k]._new && !overlay[k]._deleted) ids.push(k); });
+  return ids;
+}
+
+/* ---- visit log (append-only, history-safe) ---- */
+function addLog(id, text, asVisit){
+  text=(text||'').trim(); if(!text && !asVisit) return null;
+  const e={t:Date.now(), d:today(), text:text}; if(asVisit) e.v=1;
+  writeRec(id, r=>{ r.log=r.log||[]; r.log.push(e); delete r._draft; if(asVisit){ r.visited=true; r.visitDate=e.d; } });
+  return e;
+}
+function delLog(id, t){
+  let removed=null;
+  writeRec(id, r=>{ r.log=(r.log||[]).filter(e=>{ if(e.t===t){removed=Object.assign({},e); return false;} return true; });
+    if(removed){ r.trash=r.trash||[]; r.trash.push(Object.assign({delAt:Date.now()},removed)); if(r.trash.length>80) r.trash=r.trash.slice(-80); } });
+  if(removed){ pushUndo('Note deleted', ()=>{ reAddLog(id, removed); }); }
+}
+function reAddLog(id, e){
+  writeRec(id, r=>{ r.log=r.log||[]; if(!r.log.some(x=>x.t===e.t)) r.log.push({t:e.t,d:e.d,text:e.text,v:e.v}); r.log.sort((a,b)=>a.t-b.t);
+    r.trash=(r.trash||[]).filter(x=>x.t!==e.t); });
+}
+function restoreNoteVersion(id, t){
+  const o=office(id); const v=(o.noteHist||[]).find(h=>h.t===t); if(!v) return;
+  const prev=o.notes||'';
+  writeRec(id, r=>{ r.noteHist=r.noteHist||[]; if(prev) r.noteHist.push({t:Date.now(),text:prev}); r.notes=v.text; r.noteHist=r.noteHist.filter(h=>h.t!==t); });
+}
+function snapshotNote(id, prevText){
+  if(!prevText) return;
+  writeRec(id, r=>{ r.noteHist=r.noteHist||[]; if(r.noteHist.length===0||r.noteHist[r.noteHist.length-1].text!==prevText){ r.noteHist.push({t:Date.now(),text:prevText}); if(r.noteHist.length>15) r.noteHist=r.noteHist.slice(-15); } });
+}
+
+/* ---- undo stack ---- */
+let undoT;
+function pushUndo(label, restoreFn){
+  const bar=document.getElementById('undoBar'); document.getElementById('undoTxt').textContent=label;
+  const btn=document.getElementById('undoBtn'); const nb=btn.cloneNode(true); btn.parentNode.replaceChild(nb,btn);
+  nb.addEventListener('click',()=>{ restoreFn(); bar.classList.remove('show'); refresh(); if(view==='map')refreshMap(); if(editorId!=null&&document.getElementById('detailSheet').classList.contains('show')) openDetail(editorId); flash('Restored ✓'); autoPush(); });
+  bar.classList.add('show'); clearTimeout(undoT); undoT=setTimeout(()=>bar.classList.remove('show'),8000);
+}
+
+/* ============ STATE ============ */
+let activeFilter='all', activeCity=null, query='', nearMe=false, view='list';
+let userLoc=null; 
+let filtered=[];
+
+/* ============ HELPERS ============ */
+function norm(s){ return (s||'').toLowerCase(); }
+function mapsURL(o){ return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([o.name,o.addr,o.city,'IL',o.zip].filter(Boolean).join(' ')); }
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function today(){ const d=new Date(); return (d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear(); }
+function dist(a,b,c,d){ const R=3958.8,toR=x=>x*Math.PI/180; const dLa=toR(c-a),dLo=toR(d-b); const s=Math.sin(dLa/2)**2+Math.cos(toR(a))*Math.cos(toR(c))*Math.sin(dLo/2)**2; return R*2*Math.atan2(Math.sqrt(s),Math.sqrt(1-s)); }
+
+const cityCounts={}; 
+SEED.forEach((r, i) => { if(!getOv(i)._deleted) { cityCounts[r[2]]=(cityCounts[r[2]]||0)+1; } });
+const topCities=Object.entries(cityCounts).sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>x[0]);
+
+/* ============ FILTER ============ */
+function computeFiltered(){
+  const q=norm(query); filtered=[];
+  allIds().forEach(id=>{
+    const o=office(id);
+    if(o._deleted) return;
+    if(activeFilter==='visited' && !o.visited) return;
+    if(activeFilter==='untouched' && (o.visited||o.notes||o.phone||o.email||o.scanner||o.dr||o.days||o.hours||o.isNew)) return;
+    if(activeFilter==='scanner' && !o.scanner) return;
+    if(activeFilter==='new' && !o.isNew) return;
+    if(activeFilter==='city' && activeCity && o.city!==activeCity) return;
+    if(q){ const hay=norm(o.name)+' '+norm(o.addr)+' '+norm(o.city)+' '+norm(o.zip)+' '+norm(o.dr)+' '+norm(o.notes); if(!hay.includes(q)) return; }
+    filtered.push(id);
+  });
+  if(nearMe && userLoc){
+    filtered.forEach(id=>{ const o=office(id); o._d=(o.lat!=null)?dist(userLoc.lat,userLoc.lng,o.lat,o.lng):9e9; });
+    filtered.sort((a,b)=>office(a)._d-office(b)._d);
+  }
+}
+
+/* ============ LIST RENDER ============ */
+const listEl=document.getElementById('list');
+function resetList(){
+  computeFiltered(); listEl.innerHTML='';
+  if(filtered.length===0){ listEl.innerHTML='<div class="empty"><div class="big">🦷</div><p><b>No offices match.</b></p><p>Try clearing the search or filter.</p></div>'; return; }
+  
+  // Group by City
+  const byCity = {};
+  filtered.forEach(id => {
+      const o = office(id);
+      const c = o.city || 'Unknown City';
+      if(!byCity[c]) byCity[c] = [];
+      byCity[c].push(id);
+  });
+
+  const sortedCities = Object.keys(byCity).sort();
+  let html = '';
+  
+  sortedCities.forEach(city => {
+      // Auto-open if only 1 city is present or if filtering specifically by city
+      const isOpen = (sortedCities.length === 1 || activeFilter === 'city') ? 'open' : '';
+      html += `
+        <details class="city-group" ${isOpen}>
+            <summary>${esc(city)} <span style="font-weight:normal; color:var(--ink-faint); font-size:13px; margin-left:auto; margin-right:15px;">${byCity[city].length}</span></summary>
+            <div class="city-items">
+                ${byCity[city].map(id => cardHTML(id)).join('')}
+            </div>
+        </details>`;
+  });
+  
+  listEl.innerHTML = html;
+}
+
+function cardHTML(id){
+  const o=office(id);
+  let badges='';
+  if(o.scanner) badges+=`<span class="badge scan">⚙ ${esc(o.scanner)}</span>`;
+  if(o.dr) badges+=`<span class="badge dr">Dr ${esc((''+o.dr).split(',')[0].trim())}</span>`;
+  if(o.log&&o.log.length) badges+=`<span class="badge note">🕘 ${o.log.length} note${o.log.length===1?'':'s'}</span>`;
+  else if(o.notes) badges+=`<span class="badge note">✎ Note</span>`;
+  let tag = o.visited?'<span class="vtag">✓ Visited</span>': (o.isNew?'<span class="ntag">＋ Added</span>':'');
+  let d=''; if(nearMe&&userLoc&&o.lat!=null){ const mi=dist(userLoc.lat,userLoc.lng,o.lat,o.lng); d=`<div class="dist">📍 ${mi<10?mi.toFixed(1):Math.round(mi)} mi away</div>`; }
+  return `<div class="card ${o.visited?'visited':''} ${o.isNew&&!o.visited?'isnew':''}" data-id="${id}">
+    <div class="card-head"><div style="min-width:0"><h3>${esc(o.name)}</h3>
+      <div class="addr">${esc(o.addr)}${o.addr?'<br>':''}${esc(o.city)}, IL ${esc(o.zip)}</div>${d}</div>${tag}</div>
+    ${badges?`<div class="badges">${badges}</div>`:''}</div>`;
+}
+
+/* ============ CHIPS ============ */
+function buildChips(){
+  const base=[['all','All'],['visited','Visited'],['untouched','Not started'],['scanner','Has scanner'],['new','Added']];
+  let html=`<button class="chip near ${nearMe?'on':''}" data-near="1">📍 Near me</button>`;
+  html+=base.map(([k,l])=>`<button class="chip ${activeFilter===k?'on':''}" data-f="${k}">${l}<span class="ct">${chipCount(k)}</span></button>`).join('');
+  html+=topCities.map(c=>`<button class="chip ${activeFilter==='city'&&activeCity===c?'on':''}" data-city="${esc(c)}">${esc(c)}<span class="ct">${cityCounts[c]}</span></button>`).join('');
+  document.getElementById('chips').innerHTML=html;
+}
+function chipCount(k){
+  const ovv=Object.values(overlay).filter(o => !o._deleted);
+  if(k==='all') return allIds().length;
+  if(k==='visited') return ovv.filter(o=>o.visited).length;
+  if(k==='scanner') return ovv.filter(o=>o.scanner).length;
+  if(k==='new') return ovv.filter(o=>o._new).length;
+  if(k==='untouched') return SEED.length-Object.keys(overlay).filter(i=>!overlay[i]._new&&isTouched(overlay[i])).length;
+  return '';
+}
+
+/* ============ STATS ============ */
+function updateStats(){
+  document.getElementById('stTotal').textContent=allIds().length.toLocaleString();
+  document.getElementById('stVisited').textContent=Object.values(overlay).filter(o=>o.visited && !o._deleted).length;
+  document.getElementById('stScanner').textContent=Object.values(overlay).filter(o=>o.scanner && !o._deleted).length;
+}
+
+/* ============ SHEETS ============ */
+const scrim=document.getElementById('scrim'); let openSheetEl=null;
+function show(s){ if(openSheetEl)openSheetEl.classList.remove('show'); s.classList.add('show'); scrim.classList.add('show'); openSheetEl=s; }
+function closeAll(){ if(typeof flushEditor==='function') flushEditor(); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('show')); scrim.classList.remove('show'); openSheetEl=null; }
+scrim.addEventListener('click',closeAll);
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
+
+/* ============ DETAIL / ADD EDITOR ============ */
+let editorId=null, editorIsAdd=false, editorVisited=false, editorLoc={lat:null,lng:null}, editorOpenNotes='';
+let fieldT, draftT;
+function openDetail(id){ editorId=id; editorIsAdd=false; const o=office(id); editorLoc={lat:o.lat,lng:o.lng}; renderEditor(o); }
+function openAdd(){
+  editorIsAdd=true; editorId='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  editorLoc={lat:userLoc?+userLoc.lat.toFixed(6):null,lng:userLoc?+userLoc.lng.toFixed(6):null};
+  renderEditor({id:editorId,name:'',addr:'',city:'',zip:'',zip4:'',lat:editorLoc.lat,lng:editorLoc.lng,isNew:true,log:[],trash:[],noteHist:[],draft:''});
+}
+function renderEditor(o){
+  editorVisited=!!o.visited; editorOpenNotes=o.notes||'';
+  const isAdd=editorIsAdd;
+  const tel=o.phone?(''+o.phone).replace(/[^0-9+]/g,''):'';
+  document.getElementById('detailTitle').textContent=isAdd?'Add office':(o.name?'Edit office':'Office');
+  
+  // Now allowing ALL offices to have editable Name/Address details
+  const head = `
+       <div class="field"><label>Office / practice name</label><input id="fName" type="text" value="${esc(o.name)}" placeholder="e.g. Lakeshore Dental"></div>
+       <div class="field"><label>Street address</label><input id="fAddr" type="text" value="${esc(o.addr)}" placeholder="123 Main St"></div>
+       <div class="row2"><div class="field"><label>City</label><input id="fCity" type="text" value="${esc(o.city)}" placeholder="Chicago"></div>
+       <div class="field"><label>ZIP</label><input id="fZip" type="text" inputmode="numeric" value="${esc(o.zip)}" placeholder="60601"></div></div>
+       <div class="det-addr" style="margin-top:-5px; margin-bottom:15px;"><a href="${mapsURL(o)}" target="_blank" rel="noopener">📍 Open in Google Maps</a></div>
+  `;
+
+  const quick = isAdd?'':`<div class="quick">
+      <a id="qCall" class="${tel?'':'dim'}" href="${tel?'tel:'+tel:'#'}"><span class="ic">📞</span>Call</a>
+      <a id="qText" class="${tel?'':'dim'}" href="${tel?'sms:'+tel:'#'}"><span class="ic">💬</span>Text</a>
+      <a id="qMail" class="${o.email?'':'dim'}" href="${o.email?'mailto:'+esc(o.email):'#'}"><span class="ic">✉️</span>Email</a></div>`;
+  const locInfo = (editorLoc.lat!=null) ? ('Pin set'+(userLoc?(' · '+dist(userLoc.lat,userLoc.lng,editorLoc.lat,editorLoc.lng).toFixed(1)+' mi from you'):'')) : 'No precise pin yet';
+  const histN=(o.noteHist?o.noteHist.length:0)+(o.trash?o.trash.length:0);
+  
+  const deleteBtn = isAdd ? '' : `<button class="btn-ghost" id="deleteOfficeBtn" style="color:var(--danger); border-color:var(--danger-wash); margin-top:10px;">🗑 Delete Office</button>`;
+
+  document.getElementById('detailBody').innerHTML=`
+    ${head}
+    <div class="save-ind" id="saveInd">All changes saved automatically</div>
+    <div class="visited-toggle"><div class="lbl">Visited this office<small id="visSub">${o.visitDate?'Last visit '+esc(o.visitDate):'Mark when you stop by'}</small></div><div class="tog ${o.visited?'on':''}" id="togVisited"></div></div>
+    ${quick}
+
+    <div class="sec-h">Visit log &amp; notes <button id="histBtn" ${histN?'':'style="display:none"'}>↺ History (${histN})</button></div>
+    <div class="vadd">
+      <div class="draft-tag" id="draftTag">Unsent draft restored — tap Add note to keep it</div>
+      <textarea id="fNoteAdd" placeholder="Add a note or log today's visit…">${esc(o.draft||'')}</textarea>
+      <div class="vadd-row">
+        <label class="vadd-chk"><input type="checkbox" id="fNoteVisit"> Mark as a visit</label>
+        <button class="vadd-add" id="addNoteBtn">＋ Add note</button>
+      </div>
+    </div>
+    <ul class="vlog" id="vlogList"></ul>
+
+    <div class="sec-h" style="margin-top:22px;">Standing details</div>
+    <div class="field"><label>Doctor name(s)</label><input id="fDr" type="text" value="${esc(o.dr||'')}" placeholder="e.g. Dr. Patel, Dr. Lee"></div>
+    <div class="row2"><div class="field"><label>Phone</label><input id="fPhone" type="tel" value="${esc(o.phone||'')}" placeholder="(312) 555-0199"></div>
+      <div class="field"><label>Scanner</label><select id="fScanner">${SCANNERS.map(s=>`<option value="${esc(s)}" ${o.scanner===s?'selected':''}>${s||'— select —'}</option>`).join('')}</select></div></div>
+    <div class="field"><label>Email</label><input id="fEmail" type="email" autocapitalize="none" value="${esc(o.email||'')}" placeholder="office@example.com"></div>
+    <div class="row2"><div class="field"><label>Best visit day / time</label><input id="fDays" type="text" value="${esc(o.days||'')}" placeholder="Tue & Thu AM"></div>
+      <div class="field"><label>Office hours</label><input id="fHours" type="text" value="${esc(o.hours||'')}" placeholder="M–F 8–5"></div></div>
+    <div class="field"><label>About this office (standing notes)</label><textarea id="fNotes" placeholder="Persistent facts: gatekeeper, current vendor, parking…">${esc(o.notes||'')}</textarea></div>
+
+    <div class="locrow" id="locRow"><span><b>Map pin:</b> <span id="locTxt">${locInfo}</span></span><button id="useLoc">Use my location</button></div>
+    <div class="save-bar">
+        <button class="btn-primary" id="doneBtn"><span>✓</span> Done</button>
+        ${deleteBtn}
+    </div>`;
+  show(document.getElementById('detailSheet'));
+  renderLog(editorId);
+  document.getElementById('draftTag').style.display=o.draft?'block':'none';
+
+  // visited toggle
+  document.getElementById('togVisited').addEventListener('click',function(){
+    editorVisited=!editorVisited; this.classList.toggle('on',editorVisited);
+    document.getElementById('visSub').textContent=editorVisited?('Last visit '+(o.visitDate||today())):'Mark when you stop by';
+    commitFields();
+  });
+  
+  // autosave standing fields
+  ['fName','fAddr','fCity','fZip','fDr','fPhone','fEmail','fDays','fHours','fNotes'].forEach(fid=>{
+    const el=document.getElementById(fid); if(!el) return;
+    el.addEventListener('input',()=>{ saving(); clearTimeout(fieldT); fieldT=setTimeout(commitFields,450); });
+    el.addEventListener('blur',commitFields);
+  });
+  document.getElementById('fScanner').addEventListener('change',commitFields);
+  
+  // add-note box
+  const ta=document.getElementById('fNoteAdd');
+  ta.addEventListener('input',()=>{ clearTimeout(draftT); draftT=setTimeout(()=>saveDraft(editorId, ta.value, isAdd?baseFromForm():null),350); });
+  document.getElementById('addNoteBtn').addEventListener('click',()=>{
+    commitFields(); // Always ensure standing fields are saved first
+    const txt=ta.value.trim(), asVisit=document.getElementById('fNoteVisit').checked;
+    if(!txt && !asVisit){ ta.focus(); return; }
+    addLog(editorId, txt, asVisit);
+    ta.value=''; document.getElementById('fNoteVisit').checked=false; document.getElementById('draftTag').style.display='none';
+    if(asVisit){ editorVisited=true; document.getElementById('togVisited').classList.add('on'); document.getElementById('visSub').textContent='Last visit '+today(); }
+    renderLog(editorId); refresh(); if(view==='map')refreshMap(); flash('Note added ✓'); autoPush();
+  });
+
+  // history
+  document.getElementById('histBtn').addEventListener('click',()=>openHistory(editorId));
+
+  // location
+  document.getElementById('useLoc').addEventListener('click',()=>{
+    if(!navigator.geolocation){ alert('Location not available on this device/browser.'); return; }
+    document.getElementById('locTxt').textContent='Getting GPS…';
+    navigator.geolocation.getCurrentPosition(p=>{ editorLoc={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6)}; document.getElementById('locTxt').textContent='Pin set to where you are now'; commitFields(); flash('Pin updated 📍'); },
+      ()=>{ document.getElementById('locTxt').textContent='Could not get GPS (allow location access)'; },{enableHighAccuracy:true,timeout:8000});
+  });
+
+  document.getElementById('doneBtn').addEventListener('click',closeAll);
+
+  // Delete office
+  const delBtn = document.getElementById('deleteOfficeBtn');
+  if(delBtn) {
+      delBtn.addEventListener('click', () => {
+         if(confirm('Are you sure you want to permanently delete this office from the list?')) {
+             writeRec(editorId, r => { r._deleted = true; });
+             closeAll();
+             refresh();
+             if(view==='map') refreshMap();
+             flash('Office deleted 🗑');
+             autoPush();
+         }
+      });
+  }
+}
+
+function baseFromForm(){ return {name:val('fName'),addr:val('fAddr'),city:val('fCity'),zip:val('fZip'),zip4:''}; }
+
+function commitFields(){
+  if(editorId==null) return;
+  const notes=val('fNotes');
+  writeRec(editorId, r=>{
+    if(editorIsAdd){ r._new=true; }
+    r.name=val('fName'); r.addr=val('fAddr'); r.city=val('fCity'); r.zip=val('fZip'); if(r.zip4==null)r.zip4=''; 
+    r.dr=val('fDr'); r.phone=val('fPhone'); r.email=val('fEmail'); r.scanner=valSel('fScanner'); r.days=val('fDays'); r.hours=val('fHours'); r.notes=notes;
+    r.visited=editorVisited; if(editorVisited&&!r.visitDate) r.visitDate=today();
+    if(editorLoc.lat!=null){ r.lat=editorLoc.lat; r.lng=editorLoc.lng; }
+    else if(editorIsAdd && r.lat==null){ const zc=zipCentroid(val('fZip')); if(zc){ r.lat=zc[0]; r.lng=zc[1]; } }
+  });
+  showSaved(); autoPush();
+}
+function renderLog(id){
+  const o=office(id); const ul=document.getElementById('vlogList'); if(!ul) return;
+  if(!o.log.length){ ul.innerHTML='<div class="vlog-empty">No notes yet. Add one above each time you visit — every note is kept with its date.</div>'; return; }
+  const entries=o.log.slice().sort((a,b)=>b.t-a.t);
+  ul.innerHTML=entries.map(e=>`<li class="ventry ${e.v?'visit':''}">
+    <button class="vdel" data-t="${e.t}" aria-label="Delete">🗑</button>
+    <div class="vmeta"><span class="vdate">${esc(e.d)}</span>${e.v?'<span class="vbadge">✓ Visit</span>':''}</div>
+    <div class="vtext">${esc(e.text||'(visit logged)')}</div></li>`).join('');
+  ul.querySelectorAll('.vdel').forEach(b=>b.addEventListener('click',()=>{ delLog(id, +b.dataset.t); renderLog(id); refresh(); if(view==='map')refreshMap(); }));
+}
+function openHistory(id){
+  const o=office(id); const body=document.getElementById('histBody'); let html='';
+  if(o.trash&&o.trash.length){
+    html+='<div class="sec-h">Deleted notes</div>';
+    html+=o.trash.slice().sort((a,b)=>b.delAt-a.delAt).map(e=>`<div class="hist-item"><div class="hm"><span class="hd">${esc(e.d)}${e.v?' · visit':''}</span><button class="hr" data-restore-log="${e.t}">Restore</button></div><div class="ht">${esc(e.text||'(visit)')}</div></div>`).join('');
+  }
+  if(o.noteHist&&o.noteHist.length){
+    html+='<div class="sec-h" style="margin-top:18px;">Previous versions of standing notes</div>';
+    html+=o.noteHist.slice().sort((a,b)=>b.t-a.t).map(h=>`<div class="hist-item"><div class="hm"><span class="hd">${new Date(h.t).toLocaleString()}</span><button class="hr" data-restore-note="${h.t}">Restore</button></div><div class="ht">${esc(h.text)}</div></div>`).join('');
+  }
+  if(!html) html='<div class="vlog-empty">Nothing to recover yet. Deleted notes and replaced standing-notes versions will appear here.</div>';
+  body.innerHTML=html;
+  body.querySelectorAll('[data-restore-log]').forEach(b=>b.addEventListener('click',()=>{ const t=+b.dataset.restoreLog; const e=(office(id).trash||[]).find(x=>x.t===t); if(e){reAddLog(id,e);} openHistory(id); flash('Note restored ✓'); autoPush(); }));
+  body.querySelectorAll('[data-restore-note]').forEach(b=>b.addEventListener('click',()=>{ restoreNoteVersion(id,+b.dataset.restoreNote); openHistory(id); flash('Notes restored ✓'); autoPush(); }));
+  show(document.getElementById('histSheet'));
+}
+function flushEditor(){
+  if(editorId==null || !document.getElementById('detailSheet').classList.contains('show')) return;
+  commitFields();
+  const ta=document.getElementById('fNoteAdd'); if(ta) saveDraft(editorId, ta.value.trim(), editorIsAdd?baseFromForm():null);
+  const nowNotes=val('fNotes');
+  if(editorOpenNotes && nowNotes!==editorOpenNotes){ snapshotNote(editorId, editorOpenNotes); editorOpenNotes=nowNotes; }
+}
+let saveIndT;
+function saving(){ const s=document.getElementById('saveInd'); if(s){ s.textContent='Saving…'; s.classList.add('saving'); } }
+function showSaved(){ const s=document.getElementById('saveInd'); if(s){ clearTimeout(saveIndT); saveIndT=setTimeout(()=>{ s.textContent='All changes saved automatically'; s.classList.remove('saving'); },200); } }
+function val(id){ const e=document.getElementById(id); return e?e.value.trim():''; }
+function valSel(id){ const e=document.getElementById(id); return e?e.value:''; }
+
+/* rough ZIP centroid from seed (so manually-added offices land near the right place) */
+let ZIPC=null;
+function zipCentroid(z){ if(!ZIPC){ ZIPC={}; for(const r of SEED){ if(r[5]!=null&&!ZIPC[r[3]]) ZIPC[r[3]]=[r[5],r[6]]; } } return ZIPC[z]||null; }
+
+/* ============ FLASH ============ */
+let flashT; function flash(m){ const f=document.getElementById('flash'); f.textContent=m; f.classList.add('show'); clearTimeout(flashT); flashT=setTimeout(()=>f.classList.remove('show'),1900); }
+
+/* ============ MAP ============ */
+let map=null, cluster=null, userMarker=null, mapReady=false;
+function initMap(){
+  if(mapReady) return;
+  if(typeof L==='undefined'){ document.getElementById('mapHint').textContent='Map needs an internet connection'; document.getElementById('mapHint').style.display='block'; return; }
+  map=L.map('map',{zoomControl:true,attributionControl:false}).setView([41.85,-87.85],10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+  cluster=L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:50,spiderfyOnMaxZoom:true});
+  map.addLayer(cluster); mapReady=true;
+  refreshMap();
+  if(userLoc) placeUser();
+}
+function pinIcon(color){ return L.divIcon({className:'',html:`<div style="width:18px;height:18px;border-radius:50% 50% 50% 0;background:${color};transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>`,iconSize:[18,18],iconAnchor:[9,16]}); }
+const IC_TEAL=()=>pinIcon('#0f7a6b'), IC_GREEN=()=>pinIcon('#2f7d3f'), IC_AMBER=()=>pinIcon('#bf6b16');
+function refreshMap(){
+  if(!mapReady) return;
+  cluster.clearLayers();
+  computeFiltered();
+  let added=0; const markers=[];
+  filtered.forEach(id=>{ const o=office(id); if(o.lat==null) return; added++;
+    const ic=o.visited?IC_GREEN():(o.isNew?IC_AMBER():IC_TEAL());
+    const m=L.marker([o.lat,o.lng],{icon:ic});
+    m.bindPopup(`<div class="pop"><b>${esc(o.name)}</b><small>${esc(o.addr)}${o.addr?', ':''}${esc(o.city)}, IL ${esc(o.zip)}</small><button onclick="window._openFromMap('${id}')">Open / edit</button></div>`);
+    markers.push(m);
+  });
+  cluster.addLayers(markers);
+  document.getElementById('mapHint').textContent=added.toLocaleString()+' offices shown'+(nearMe&&userLoc?' · sorted near you':'');
+  document.getElementById('mapHint').style.display='block';
+}
+window._openFromMap=function(id){ map.closePopup(); setTimeout(() => { openDetail(id); }, 50); };
+function placeUser(){
+  if(!mapReady||!userLoc) return;
+  if(userMarker) map.removeLayer(userMarker);
+  userMarker=L.circleMarker([userLoc.lat,userLoc.lng],{radius:9,color:'#1769d6',weight:3,fillColor:'#4a9bff',fillOpacity:.9}).addTo(map);
+}
+function locate(recenter){
+  if(!navigator.geolocation){ flash('Location not available here'); return; }
+  flash('Locating…');
+  navigator.geolocation.getCurrentPosition(p=>{
+    userLoc={lat:p.coords.latitude,lng:p.coords.longitude};
+    placeUser(); if(recenter&&mapReady) map.setView([userLoc.lat,userLoc.lng],13);
+    buildChips();
+    if(nearMe){ resetList(); refreshMap(); }
+    flash('Found you 📍');
+  },err=>{ flash(err.code===1?'Allow location access in Settings':'Couldn’t get location'); },{enableHighAccuracy:true,timeout:9000});
+}
+
+/* ============ VIEW TOGGLE ============ */
+function setView(v){
+  view=v;
+  document.getElementById('segList').classList.toggle('on',v==='list');
+  document.getElementById('segMap').classList.toggle('on',v==='map');
+  document.getElementById('list').style.display=v==='list'?'block':'none';
+  document.getElementById('mapWrap').style.display=v==='map'?'block':'none';
+  document.getElementById('exportFab').style.display=v==='list'?'flex':'none';
+  if(v==='map'){ initMap(); setTimeout(()=>{ if(map){map.invalidateSize(); refreshMap();} },120); }
+}
+
+/* ============ EXPORT ============ */
+let exportScope='visited';
+function scopeIds(scope){ return allIds().filter(id=>{ const o=office(id); if(scope==='visited')return o.visited; if(scope==='logged')return isTouched(getOv(id)); return true; }); }
+function refreshExportCounts(){ document.getElementById('cntVisited').textContent=scopeIds('visited').length; document.getElementById('cntLogged').textContent=scopeIds('logged').length; document.getElementById('cntAll').textContent=allIds().length; }
+function csvCell(v){ v=(v==null?'':String(v)); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function buildCSV(scope){
+  const ids=scopeIds(scope);
+  const header=['Company Name','Address','City','State','Zip','Zip4','Doctor(s)','Phone','Email','Scanner','Best Visit Day/Time','Office Hours','Standing Notes','Visited','Visit Count','First Visit','Last Visit','Visit Log (all dated notes)','Latitude','Longitude','Source','Last Updated'];
+  const rows=[header.join(',')];
+  ids.forEach(id=>{ const o=office(id);
+    const log=(o.log||[]).slice().sort((a,b)=>a.t-b.t);
+    const visits=log.filter(e=>e.v);
+    const logTxt=log.map(e=>e.d+(e.v?' [visit]':'')+': '+(e.text||'')).join('  ||  ');
+    const first=(visits[0]||log[0]||{}).d||o.visitDate||'';
+    const last=(visits[visits.length-1]||log[log.length-1]||{}).d||o.visitDate||'';
+    rows.push([o.name,o.addr,o.city,'IL',o.zip,o.zip4,o.dr||'',o.phone||'',o.email||'',o.scanner||'',o.days||'',o.hours||'',o.notes||'',o.visited?'Yes':'No',visits.length||(o.visited?1:0),first,last,logTxt,o.lat??'',o.lng??'',o.isNew?'Added by rep':'Original list',o.m?new Date(o.m).toLocaleString():''].map(csvCell).join(','));
+  });
+  return rows.join('\r\n');
+}
+async function shareFile(blob,fname,title){
+  const file=new File([blob],fname,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:title}); return true; }catch(e){ if(e&&e.name==='AbortError') return true; } }
+  const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1500); return false;
+}
+async function doExport(){
+  const ids=scopeIds(exportScope);
+  if(exportScope!=='all'&&ids.length===0){ alert('Nothing to export for this option yet. Mark some offices first.'); return; }
+  const csv=buildCSV(exportScope); const stamp=new Date().toISOString().slice(0,10);
+  const shared=await shareFile(new Blob(['\ufeff'+csv],{type:'text/csv'}),`IL-dental-${exportScope}-${stamp}.csv`,'IL Dental CRM export');
+  if(!shared) flash('CSV downloaded ✓');
+}
+
+/* ============ BACKUP / RESTORE ============ */
+async function backup(){
+  const data=JSON.stringify({app:'ilDentalCRM',v:2,saved:new Date().toISOString(),overlay});
+  const shared=await shareFile(new Blob([data],{type:'application/json'}),`IL-dental-CRM-backup-${new Date().toISOString().slice(0,10)}.json`,'CRM backup');
+  if(!shared) flash('Backup saved ✓');
+}
+function restore(file){ const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); const inc=d.overlay||d; const n=Object.keys(inc).length;
+  if(!confirm(`Restore ${n} entries? Merges into current data (restored wins on conflicts).`)) return;
+  Object.keys(inc).forEach(k=>{ overlay[k]=inc[k]; markDirty(k); }); persist(); refresh(); if(view==='map')refreshMap(); closeAll(); flash('Restored ✓'); }catch(e){ alert('That file is not a valid CRM backup.'); } }; r.readAsText(file); }
+
+/* ============ GOOGLE SHEET SYNC ============ */
+function syncMenuLabel(){ document.getElementById('syncMenuSub').textContent=cfg.url?('Connected · '+(cfg.lastSync?('synced '+timeAgo(cfg.lastSync)):'not synced yet')):'Set up shared team sync'; document.getElementById('syncBtn').classList.toggle('hidden',false); }
+function timeAgo(t){ const s=(Date.now()-t)/1000; if(s<60)return'just now'; if(s<3600)return Math.floor(s/60)+'m ago'; if(s<86400)return Math.floor(s/3600)+'h ago'; return Math.floor(s/86400)+'d ago'; }
+function dirtyRows(){ return Object.keys(dirty).map(id=>{ const o=office(id); return {id:id,name:o.name,addr:o.addr,city:o.city,state:'IL',zip:o.zip,zip4:o.zip4,lat:o.lat??'',lng:o.lng??'',dr:o.dr||'',phone:o.phone||'',email:o.email||'',scanner:o.scanner||'',days:o.days||'',hours:o.hours||'',notes:o.notes||'',visited:!!o.visited,visitDate:o.visitDate||'',log:JSON.stringify(o.log||[]),isNew:!!o.isNew, deleted:!!o._deleted, m:o.m||Date.now()}; }); }
+function mergeLogs(a,b){ const map={}; (a||[]).concat(b||[]).forEach(e=>{ if(e&&e.t!=null&&!map[e.t]) map[e.t]=e; }); return Object.keys(map).map(k=>map[k]).sort((x,y)=>x.t-y.t); }
+function applyRow(r){
+  const id=String(r.id); if(!id) return;
+  const rm=Number(r.m)||0; const cur=overlay[id]||{}; const cm=cur.m?cur.m:0;
+  let remoteLog=[]; try{ remoteLog = Array.isArray(r.log)?r.log:JSON.parse(r.log||'[]'); }catch(e){ remoteLog=[]; }
+  const mergedLog=mergeLogs(cur.log, remoteLog);
+  const remoteNewer = rm > cm;
+  const out=Object.assign({}, cur); // start from local; keep local trash/noteHist/_draft
+  const v=(r.visited===true||r.visited==='true'||r.visited==='TRUE'||r.visited==='Yes');
+  const d=(r.deleted===true||r.deleted==='true'||r.deleted==='TRUE'||r.deleted==='Yes');
+  if(remoteNewer && !dirty[id]){
+    ['dr','phone','email','scanner','days','hours','notes','visitDate'].forEach(k=>{ if(r[k]!=null&&r[k]!=='') out[k]=r[k]; else delete out[k]; });
+    if(r.lat!==''&&r.lat!=null){ out.lat=Number(r.lat); out.lng=Number(r.lng); }
+    if(r.isNew===true||r.isNew==='true'||r.isNew==='TRUE' || d || cur.name){ out._new=true; out.name=r.name; out.addr=r.addr; out.city=r.city; out.zip=String(r.zip||''); out.zip4=String(r.zip4||''); }
+    out._deleted = d;
+  }
+  out.visited = cur.visited || v || mergedLog.some(e=>e.v);
+  if(!out.visited) delete out.visited;
+  if(!out._deleted) delete out._deleted;
+  if(mergedLog.length) out.log=mergedLog; else delete out.log;
+  out.m=Math.max(rm,cm)||Date.now();
+  ['dr','phone','email','scanner','days','hours','notes','visitDate'].forEach(k=>{ if(out[k]===''||out[k]==null) delete out[k]; });
+  overlay[id]=out;
+}
+let syncing=false;
+async function sync(pushFirst){
+  if(!cfg.url){ openSync(); return; }
+  if(syncing) return; syncing=true;
+  const sb=document.getElementById('syncBtn'); sb.classList.add('spin');
+  try{
+    if(pushFirst){ const rows=dirtyRows(); if(rows.length){ const res=await fetch(cfg.url,{method:'POST',body:JSON.stringify({action:'upsert',rows:rows})}); const j=await res.json(); if(j&&j.ok){ dirty={}; } } }
+    const res=await fetch(cfg.url+(cfg.url.includes('?')?'&':'?')+'t='+Date.now()); const j=await res.json();
+    if(j&&j.rows){ j.rows.forEach(applyRow); persist(); }
+    cfg.lastSync=Date.now(); saveCfg();
+    refresh(); if(view==='map') refreshMap(); updateSyncUI();
+    flash('Synced ✓');
+  }catch(e){ flash('Sync failed — check the URL & internet'); }
+  finally{ syncing=false; sb.classList.remove('spin'); updateSyncUI(); }
+}
+let pushT;
+function autoPush(){ if(!cfg.url) return; clearTimeout(pushT); pushT=setTimeout(()=>{ if(Object.keys(dirty).length) sync(true); },1500); updateSyncUI(); }
+function updateSyncUI(){
+  const has=Object.keys(dirty).length>0;
+  document.getElementById('syncBtn').classList.toggle('dirty',has&&!!cfg.url);
+  document.getElementById('syncBtn').classList.toggle('hidden',!cfg.url && !has);
+  syncMenuLabel();
+  const d=document.getElementById('syncDetail');
+  if(cfg.url){ d.innerHTML=`Connected.${cfg.lastSync?' Last synced <b>'+timeAgo(cfg.lastSync)+'</b>.':' Not synced yet.'} ${has?'<br>'+Object.keys(dirty).length+' change(s) waiting to upload.':''}`; }
+  else { d.textContent='Not connected. Paste your Web App URL below to sync all reps into one shared Google Sheet.'; }
+}
+function openSync(){ document.getElementById('sheetUrl').value=cfg.url||''; updateSyncUI(); show(document.getElementById('syncSheet')); }
+
+/* ============ EVENTS ============ */
+listEl.addEventListener('click',e=>{ const c=e.target.closest('.card'); if(c) openDetail(c.dataset.id); });
+document.getElementById('chips').addEventListener('click',e=>{ const c=e.target.closest('.chip'); if(!c)return;
+  if(c.dataset.near){ if(!userLoc){ locate(false); nearMe=true; } else nearMe=!nearMe; }
+  else if(c.dataset.f){ activeFilter=c.dataset.f; activeCity=null; }
+  else if(c.dataset.city){ activeFilter='city'; activeCity=c.dataset.city; }
+  buildChips(); resetList(); listEl.scrollTop=0; if(view==='map')refreshMap();
+});
+const searchEl=document.getElementById('search'), clearEl=document.getElementById('clearSearch'); let sT;
+searchEl.addEventListener('input',()=>{ query=searchEl.value; clearEl.style.display=query?'flex':'none'; clearTimeout(sT); sT=setTimeout(()=>{resetList();listEl.scrollTop=0; if(view==='map')refreshMap();},150); });
+clearEl.addEventListener('click',()=>{ searchEl.value=''; query=''; clearEl.style.display='none'; resetList(); if(view==='map')refreshMap(); searchEl.focus(); });
+document.getElementById('segList').addEventListener('click',()=>setView('list'));
+document.getElementById('segMap').addEventListener('click',()=>setView('map'));
+document.getElementById('locateBtn').addEventListener('click',()=>locate(true));
+document.getElementById('addBtn').addEventListener('click',openAdd);
+document.getElementById('syncBtn').addEventListener('click',()=>{ if(cfg.url) sync(true); else openSync(); });
+document.getElementById('menuBtn').addEventListener('click',()=>{ updateSyncUI(); show(document.getElementById('menuSheet')); });
+document.getElementById('exportFab').addEventListener('click',openExport);
+function openExport(){ refreshExportCounts(); show(document.getElementById('exportSheet')); }
+document.getElementById('mExport').addEventListener('click',openExport);
+document.getElementById('mSync').addEventListener('click',openSync);
+document.getElementById('mBackup').addEventListener('click',()=>{closeAll();backup();});
+document.getElementById('mRestore').addEventListener('click',()=>document.getElementById('restoreInput').click());
+document.getElementById('restoreInput').addEventListener('change',e=>{ if(e.target.files[0])restore(e.target.files[0]); e.target.value=''; });
+document.getElementById('mWipe').addEventListener('click',()=>{ if(confirm('Erase all your notes, visits, scanners, contacts and added offices? This cannot be undone.')){ overlay={}; dirty={}; persist(); refresh(); if(view==='map')refreshMap(); closeAll(); flash('Entries cleared'); } });
+document.getElementById('saveSync').addEventListener('click',()=>{ const u=document.getElementById('sheetUrl').value.trim(); if(u && !/^https:\/\/script\.google\.com\/macros\/s\//.test(u)){ if(!confirm('That doesn’t look like a Google Apps Script Web App URL. Save anyway?')) return; } cfg.url=u; saveCfg(); updateSyncUI(); if(u) sync(true); else flash('Saved'); });
+document.getElementById('pullOnly').addEventListener('click',()=>sync(false));
+document.getElementById('disconnectSync').addEventListener('click',()=>{ cfg.url=''; saveCfg(); updateSyncUI(); flash('Disconnected'); });
+document.querySelectorAll('#exportSheet .opt').forEach(o=>o.addEventListener('click',()=>{ document.querySelectorAll('#exportSheet .opt').forEach(x=>x.classList.remove('on')); o.classList.add('on'); exportScope=o.dataset.scope; }));
+document.getElementById('doExport').addEventListener('click',doExport);
+
+/* ============ INIT ============ */
+function refresh(){ updateStats(); buildChips(); resetList(); updateSyncUI(); }
+/* never lose in-progress edits when app is backgrounded or closed */
+window.addEventListener('pagehide', flushEditor);
+window.addEventListener('beforeunload', flushEditor);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'){ flushEditor(); if(cfg.url && Object.keys(dirty).length) sync(true); } });
+refresh(); setView('list');
+if(cfg.url) sync(false);            // pull latest on launch
+if(navigator.geolocation) locate(false); // try a silent fix for "near me"/map
+</script>
+</body>
+</html>
